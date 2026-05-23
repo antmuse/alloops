@@ -1,0 +1,18 @@
+s32 HttpEvtFile::launchRead() {
+    if (EE_OK != mReqs.mError || mLayerClosed || mReqs.mUser) {
+        return mReqs.mError;
+    }
+    if (mOffset >= mFile.getFileSize()) {
+        mBody->write("0\r\n\r\n", 5);
+        mFile.launchClose();
+        DLOG(ELL_ERROR, "onFileRead: finish file=%s", mFile.getFileName().data());
+        return EE_OK;
+    }
+    mChunkPos = mBody->getTail();
+    mReqs.mAllocated = mBody->peekTailNode(G_BLOCK_HEAD_SIZE, &mReqs.mData, 4 * 1024);
+    mReqs.mUser = this;
+    if (EE_OK != mFile.read(&mReqs, mOffset)) {
+        return mFile.launchClose();
+    }
+    return EE_OK;
+}
